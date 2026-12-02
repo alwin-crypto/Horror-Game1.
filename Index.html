@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Das Haus im Schwarzwald</title>
+<style>
+:root{--fg:#d8d2c4;--ac:#b33;--pn:rgba(8,10,10,.9);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#050708;color:var(--fg);font:15px/1.45 Georgia,"Times New Roman",serif;overflow:hidden;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.pn{position:fixed;inset:0;background:var(--pn);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;overflow:auto;text-align:center;z-index:5}
+h1{font-size:clamp(26px,6vw,50px);letter-spacing:.08em;margin:0;color:#c9bfa8;text-shadow:0 0 22px #600}
+button{background:#1a1212;color:var(--fg);border:1px solid #633;padding:10px 18px;font:inherit;cursor:pointer;border-radius:3px}button:hover{background:#3a1616}
+input[type=text]{background:#0c0c0c;color:var(--fg);border:1px solid #544;padding:9px;font:inherit;border-radius:3px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+details{max-width:560px;text-align:left;font-size:13.5px;opacity:.9}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:2;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 12px}
+#hud>div{position:absolute}
+#tk{top:calc(10px + env(safe-area-inset-top,0px));left:12px;max-width:min(360px,60vw);font-size:13px;background:rgba(0,0,0,.45);padding:8px 10px;border-left:2px solid var(--ac)}
+#st{top:calc(10px + env(safe-area-inset-top,0px));right:12px;text-align:right;background:rgba(0,0,0,.45);padding:8px 10px;font-size:13px}
+#bar{display:inline-block;width:90px;height:8px;background:#222;vertical-align:middle}#bar i{display:block;height:100%;background:#d8c37a;width:100%}
+#cp{top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);letter-spacing:.3em;opacity:.8}
+#pr{bottom:22%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 14px;display:none}
+#ms{bottom:12%;left:50%;transform:translateX(-50%);text-align:center;max-width:80vw;text-shadow:0 0 6px #000;font-style:italic}
+#lg{bottom:12px;left:12px;font-size:12px;max-width:40vw;opacity:.85}
+#ch{pointer-events:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;display:none}
+#cr{top:50%;left:50%;width:4px;height:4px;background:#ddd8;border-radius:50%;transform:translate(-50%,-50%)}
+#inv,#nt,#ask{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--pn);border:1px solid #533;padding:16px 22px;z-index:6;display:none;max-width:min(420px,88vw)}
+#js{position:fixed;inset:0;z-index:4;display:none;background:radial-gradient(circle 5vmin at 43% 40%,#f22 0,#f22 30%,transparent 32%),radial-gradient(circle 5vmin at 57% 40%,#f22 0,#f22 30%,transparent 32%),radial-gradient(ellipse 22% 36% at 50% 46%,#d6d0c0 0,#7a756a 60%,#000 100%),#000}
+#touch{display:none;position:fixed;inset:0;z-index:3;pointer-events:none}#touch button{pointer-events:auto;position:absolute;right:18px;width:64px;height:64px;border-radius:50%;opacity:.7}
+#end h1{color:#d33}
+</style></head><body>
+<div id="hud"><div id="tk"></div><div id="st"></div><div id="cp"></div><div id="cr"></div><div id="pr"></div><div id="ms"></div><div id="lg"></div><div id="ch"><input type="text" id="ci" placeholder="Chat (Enter)" maxlength="80"></div></div>
+<div id="js"></div><div id="inv"></div><div id="nt"></div>
+<div id="ask"><div id="aq"></div><div class="row" style="margin-top:8px"><input type="text" id="ai"><button id="ao">OK</button></div></div>
+<div id="touch"><button id="bE" style="bottom:110px">E</button><button id="bF" style="bottom:30px">F</button></div>
+<div class="pn" id="lobby">
+<h1>Das Haus im Schwarzwald</h1><div style="opacity:.8">Survival-Horror · Koop für 1–4 Spieler</div>
+<div class="row"><button id="host">Lobby erstellen</button><input type="text" id="jc" placeholder="Raumcode" maxlength="5" size="7"><button id="join">Beitreten</button></div>
+<div id="room" style="display:none">Raumcode <b id="rc"></b> · Link: <span id="rl" style="font-size:12px"></span><br>Spieler im Raum: <b id="pc">1</b> <span style="opacity:.6;font-size:12px">(Demo-Sync: Fenster im selben Browser)</span></div>
+<div class="row" style="font-size:13px"><label>Lautstärke <input type="range" id="sv" min="0" max="1" step=".05" value=".6"></label><label>Maus <input type="range" id="ss" min=".3" max="2.5" step=".1" value="1"></label><label><input type="checkbox" id="sj" checked> Jumpscares</label><label><input type="checkbox" id="sc"> Hoher Kontrast</label><label>Grafik <select id="sq"><option value="1">Mittel</option><option value=".6">Niedrig</option><option value="1.5">Hoch</option></select></label></div>
+<button id="start" style="font-size:18px;padding:12px 34px">Spiel starten</button>
+<details><summary>Tutorial &amp; Steuerung</summary>WASD laufen · Maus umsehen · Shift rennen (laut! lockt den Wächter an) · E interagieren / verstecken · F Taschenlampe (Batterie ist begrenzt) · Tab Inventar · Enter Chat.<br>Touch: linke Hälfte Joystick, rechte Hälfte umsehen, Buttons E / F.<br>Findet die Taschenlampe, betretet das Haus, löst die 5 Rätsel (Notizen lesen!), versteckt euch in Schränken, wenn der Wächter euch jagt, und flieht durch den Keller. Danach: Im verfluchten Wald 3 Talismane finden und am Baumkreis das Ritual vollziehen. Lagerfeuer sind sichere Zonen.</details>
+</div>
+<div class="pn" id="end" style="display:none"><h1 id="et"></h1><p id="ex" style="max-width:480px"></p><button onclick="location.reload()">Zurück zur Lobby</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const S={ph:'lobby',inv:new Set(),jump:true,vol:.6,sens:1,bat:100,flash:false,hasF:false,hid:false,caught:0,tal:0,dia:0,opt:0,in:false,esc:false,time:.15,beat:0,step:0};
+const F={screw:0,door:0,safe:0,altar:0,cell:0,power:0};
+let P=V(12,0,26),yaw=0,pitch=0,CP={x:12,z:13},K={},TV={x:0,y:0},C=[],T=[],IH=[],IF=[],world=new THREE.Group(),forest=new THREE.Group(),locked=false,hspot=null,nearest=null,ctl=true;
+const rs=(()=>{let s=7;return()=>(s=s*16807%2147483647)/2147483647})();
+const mat=(c,e)=>new THREE.MeshStandardMaterial({color:c,roughness:.85,emissive:e||0});
+const R=new THREE.WebGLRenderer({antialias:false});R.setPixelRatio(Math.min(devicePixelRatio,1));R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,140);sc.add(cam);
+const FOG=new THREE.Color(0x0a1014);sc.fog=new THREE.FogExp2(FOG,.075);sc.background=FOG.clone();
+const amb=new THREE.AmbientLight(0x4a5a70,.4);sc.add(amb);
+const fl=new THREE.SpotLight(0xfff0cc,1.7,30,.5,.5);fl.visible=false;cam.add(fl,fl.target);fl.target.position.set(0,0,-1);
+const hall=new THREE.PointLight(0xffaa55,.7,14);hall.position.set(12,2.6,8);sc.add(hall);
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:0x14201a,roughness:.25,metalness:.25}));gr.rotation.x=-Math.PI/2;sc.add(gr);
+sc.add(world,forest);forest.visible=false;
+const moon=new THREE.DirectionalLight(0x8899cc,.3);moon.position.set(-20,40,10);sc.add(moon);
+// Regen
+const rg=new THREE.BufferGeometry(),rp=new Float32Array(900);for(let i=0;i<900;i+=3){rp[i]=(Math.random()-.5)*30;rp[i+1]=Math.random()*14;rp[i+2]=(Math.random()-.5)*30}
+rg.setAttribute('position',new THREE.BufferAttribute(rp,3));const rain=new THREE.Points(rg,new THREE.PointsMaterial({color:0x99aabb,size:.07,transparent:true,opacity:.6,fog:false}));sc.add(rain);
+// Bauhelfer
+function box(x1,z1,x2,z2,h=3,col=0x3b2c21,y=0,g=world,solid=true){const m=new THREE.Mesh(new THREE.BoxGeometry(x2-x1,h,z2-z1),mat(col));m.position.set((x1+x2)/2,y+h/2,(z1+z2)/2);g.add(m);const c={x1,z1,x2,z2,m,g};if(solid)C.push(c);return c}
+const wallX=(x,z1,z2)=>box(x-.15,z1,x+.15,z2),wallZ=(z,x1,x2)=>box(x1,z-.15,x2,z+.15);
+function dropC(c){C.splice(C.indexOf(c),1);c.g.remove(c.m)}
+function trees(g,n,cx,cz,r0,r1,skip){const a=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.3,3,5),mat(0x2a1d14),n),b=new THREE.InstancedMesh(new THREE.ConeGeometry(1.6,6,6),mat(0x0d2417),n),d=new THREE.Object3D();let k=0;while(k<n){const an=rs()*6.283,r=r0+rs()*(r1-r0),x=cx+Math.cos(an)*r,z=cz+Math.sin(an)*r;if(skip&&skip(x,z))continue;const s=.8+rs()*.9;d.scale.set(s,s,s);d.position.set(x,1.5*s,z);d.updateMatrix();a.setMatrixAt(k,d.matrix);d.position.y=6*s;d.updateMatrix();b.setMatrixAt(k,d.matrix);T.push({x,z,r:.5*s});k++}g.add(a,b)}
+function item(arr,g,x,z,label,col,fn,y=.8){const m=new THREE.Mesh(new THREE.BoxGeometry(.35,.35,.35),mat(col,col));m.position.set(x,y,z);g.add(m);const l=new THREE.PointLight(col,.5,4);m.add(l);const it={p:V(x,0,z),label,fn,m,g,arr};arr.push(it);return it}
+function rm(it){it.g.remove(it.m);it.arr.splice(it.arr.indexOf(it),1)}
+// Haus
+const cl=(x,z,w,d,h,c)=>box(x-w/2,z-d/2,x+w/2,z+d/2,h,c,0,world,false);
+function house(){
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(24,16),mat(0x2a1c14));fl.rotation.x=-Math.PI/2;fl.position.set(12,.02,8);world.add(fl);
+const ce=new THREE.Mesh(new THREE.PlaneGeometry(24,16),mat(0x16110d));ce.rotation.x=Math.PI/2;ce.position.set(12,3,8);world.add(ce);
+wallZ(0,0,24);wallZ(16,0,10);wallZ(16,14,24);wallX(0,0,16);wallX(24,0,16);
+for(const x of[8,16]){wallX(x,0,2);wallX(x,4,7.5);wallX(x,9.5,12.5);wallX(x,14.5,16)}
+for(const z of[6,11]){wallZ(z,0,8);wallZ(z,16,24)}
+cl(3,2,2.4,1,.9,0x4a3a2a);cl(4,8.5,3,.8,.8,0x3a2a1a);cl(3,14,2.2,3,.6,0x5a2a2a);cl(20,3,1.5,3,.7,0x5a5a5a);cl(20,8,3,1.2,.8,0x3a2a1a);cl(20,14,3,2,.5,0x2a2a2a);cl(12,8,2,2,.7,0x2a1818);
+for(const[x,z,l]of[[1.2,7.2,'Schrank'],[22.8,9.5,'Schrank'],[1.2,12.5,'Schrank'],[12,15.2,'Truhe']]){const s=box(x-.6,z-.5,x+.6,z+.5,2,0x241a14,0,world,true);item(IH,world,x+(x<12?.9:-.9),z,l+': verstecken','#5a4a3a'.replace('#','0x')|0,()=>hide(x,z),1)}
+// Gegenstände & Rätsel
+item(IH,world,12,23,'Taschenlampe',0xffee99,()=>{S.hasF=true;S.flash=true;fl.visible=true;toast('Taschenlampe gefunden. F zum Ein-/Ausschalten.');return true});
+item(IH,world,13.5,22,'Zettel',0xdddddd,()=>note('„Geht nicht hinein. Es hört jedes Geräusch. Wer rennt, ruft ihn. Versteckt euch, wenn er kommt. Und lasst niemanden zurück.“'));
+item(IH,world,20,7.2,'Schraubenzieher',0x8899aa,()=>{S.inv.add('Schraubenzieher');F.screw=1;toast('Schraubenzieher aufgenommen.');return true});
+const kd=box(15.85,12.5,16.15,14.5,3,0x1c120c);item(IH,world,15.4,13.5,'Abstellkammer-Tür',0x884422,()=>{if(!S.inv.has('Schraubenzieher'))return toast('Verriegelt. Ein Schraubenzieher könnte helfen.');dropC(kd);F.door=1;snd(90,.5,.5,'sine',1);toast('Die Abstellkammer ist offen.');return true});
+const keys=[['Roter',0xdd2222,3,.7,2],['Blauer',0x2255ee,20,2.8,2],['Grüner',0x22aa44,4,14,13.5],['Gelber',0xeecc22,22,14.5,15]];
+keys[0][3]=3;keys[0][4]=1.2;
+for(const[n,c,x,z]of[['Roter',0xdd2222,2.5,1.5],['Blauer',0x2255ee,21,1.6],['Grüner',0x22aa44,4,14.5],['Gelber',0xeecc22,22.3,14.7]])item(IH,world,x,z,n+' Schlüssel',c,()=>{S.inv.add(n+' Schlüssel');toast(n+' Schlüssel gefunden.');return true});
+const dg=[['Kalender',3,6,'Auf dem Kalender ist eine große 4 eingekreist.'],['Spiegel',21,5,'Im beschlagenen Spiegel steht eine 7.'],['Foto',2.5,12.2,'Rückseite des Fotos: eine 1.'],['Zeitung',3,9.5,'Zeitung vom 9. – Die Ziffer 9 ist rot umrandet.']];
+for(const[n,x,z,t]of dg)item(IH,world,x,z,n,0xe8e0c8,()=>note(t+'\n(Küche · Bad · Schlafzimmer · Bibliothek)'));
+item(IH,world,6.5,7,'Altes Notizbuch',0xe8e0c8,()=>note('„Die Flammen im Flur brennen in dieser Folge: Rot, Gelb, Grün, Blau.“'));
+item(IH,world,22,7.8,'Safe',0x777777,()=>{if(F.safe)return toast('Leer.');ask('Safe – vierstelliger Code:',v=>{if(v==='4719'){F.safe=1;S.inv.add('Kellerschlüssel');snd(120,.4,.6,'square');toast('Der Safe klickt. Kellerschlüssel!')}else toast('Falscher Code.')})});
+item(IH,world,12,1.2,'Altar der Flammen',0xff7733,()=>{if(F.altar)return toast('Die Flammen brennen.');const k=['Roter','Gelber','Grüner','Blauer'];if(!k.every(n=>S.inv.has(n+' Schlüssel')))return toast('Es fehlen Schlüssel (4 Farben).');ask('Reihenfolge der Schlüssel (Farben):',v=>{const m=(v.toLowerCase().replace(/ü/g,'u').match(/rot|gelb|gr?u?n|blau/g)||[]).join(',');if(m==='rot,gelb,gun,blau'||m==='rot,gelb,grn,blau'||m==='rot,gelb,gn,blau'||m==='rot,gelb,grun,blau'){F.altar=1;S.inv.add('Sicherung');toast('Die Flammen entzünden sich. Eine Sicherung fällt heraus!');hall.intensity=1.1;rumble()}else{toast('Die Flammen zischen. Falsch.');flick()}})});
+item(IH,world,12,.9,'Kellertür',0x553311,()=>{if(!S.inv.has('Kellerschlüssel'))return toast('Verschlossen. Ein Schlüssel fehlt.');F.cell=1;CP={x:32,z:14};P.set(32,0,14);yaw=Math.PI/2;toast('Ihr steigt in den Keller.');ctl=true},1);
+item(IH,world,5,3.2,'Batterie',0xffdd55,()=>{S.bat=Math.min(100,S.bat+45);toast('Batterie eingelegt.');return true},.5);
+// Keller + Tunnel
+const kf=new THREE.Mesh(new THREE.PlaneGeometry(16,16),mat(0x1a1a1a));kf.rotation.x=-Math.PI/2;kf.position.set(38,.02,8);world.add(kf);
+wallZ(0,30,46);wallZ(16,30,46);wallX(30,0,16);wallX(46,0,7);wallX(46,9,16);
+wallZ(6.5,46,74);wallZ(9.5,46,74);wallX(74,6.5,9.5);
+cl(36,4,3,2,1.2,0x333333);cl(40,12,2,2,1,0x2a2a2a);
+const ed=box(45.85,7,46.15,9,3,0x333333);
+item(IH,world,33,3,'Batterie',0xffdd55,()=>{S.bat=Math.min(100,S.bat+45);toast('Batterie eingelegt.');return true},.5);
+item(IH,world,44.8,3,'Schalttafel',0x44ff88,()=>{if(F.power)return;if(!S.inv.has('Sicherung'))return toast('Die Sicherung fehlt.');F.power=1;dropC(ed);S.esc=true;G.on=true;G.m.visible=true;G.x=34;G.z=8;G.mode='chase';snd(40,1.5,.8,'sawtooth');shake();toast('Der Hinterausgang öffnet sich – und ER ist hinter euch! LAUFT!');return true},1);
+}
+// Wächter
+const G={m:new THREE.Group(),x:4,z:13.5,on:false,mode:'patrol',path:[],lost:0,rt:0};
+{const b=new THREE.Mesh(new THREE.BoxGeometry(.6,1.7,.35),mat(0x050505)),h=new THREE.Mesh(new THREE.SphereGeometry(.2,8,8),mat(0x8a8a80)),a=new THREE.Mesh(new THREE.BoxGeometry(.12,1.5,.12),mat(0x050505)),a2=a.clone();b.position.y=1.05;h.position.y=2.1;a.position.set(-.4,1,0);a2.position.set(.4,1,0);const e=new THREE.PointLight(0xff2200,.6,5);e.position.set(0,2.1,.2);G.m.add(b,h,a,a2,e);G.m.visible=false;sc.add(G.m)}
+const zc=i=>[3,8.5,13.5][i%3],reg=p=>p.x<8?(p.z<6?0:p.z<11?1:2):(p.x>16&&p.x<24.5)?3+(p.z<6?0:p.z<11?1:2):-1;
+const dr=i=>[i<3?8:16,zc(i)],hp=i=>[12,zc(i)];
+function route(a,b){const ra=reg(a),rb=reg(b);if(ra===rb)return[[b.x,b.z]];const o=[];if(ra>=0)o.push(dr(ra),hp(ra));if(rb>=0)o.push(hp(rb),dr(rb));o.push([b.x,b.z]);return o}
+const solved=()=>F.door+F.safe+F.altar+F.cell+F.power;
+function gUpdate(dt){
+if(S.ph==='forest'){const day=daylight();if(day>.45){G.on=false;G.m.visible=false;return}if(!G.on){const a=Math.random()*6.28;G.x=P.x+Math.cos(a)*30;G.z=P.z+Math.sin(a)*30;G.on=true;G.m.visible=true}}
+if(!G.on)return;
+const dx=P.x-G.x,dz=P.z-G.z,d=Math.hypot(dx,dz),forest2=S.ph==='forest';
+const safe=forest2&&fires.some(f=>Math.hypot(P.x-f[0],P.z-f[1])<7);
+const spr=K.ShiftLeft&&(Math.abs(TV.x)+Math.abs(TV.y)+K.KeyW+K.KeyA+K.KeyS+K.KeyD>0);
+const sees=!S.hid&&!safe&&(d<4||(d<(forest2?16:9)&&(forest2||reg(G)===reg(P))));
+const hears=!safe&&spr&&d<14;
+if(sees||hears||S.esc){if(G.mode!=='chase'){G.mode='chase';toast('Er hat euch bemerkt!')}G.lost=0}else if(G.mode==='chase'){G.lost+=dt;if(G.lost>5){G.mode='patrol';G.path=[]}}
+let sp;if(G.mode==='chase'){sp=S.esc?3.6:2.4+.12*solved();G.rt-=dt;if(G.rt<=0&&!forest2&&!S.esc){G.path=route(G,P);G.rt=.4}if(forest2||S.esc)G.path=[[P.x,P.z]]}else{sp=1.3+.1*solved();if(!G.path.length){if(forest2)G.path=[[P.x+(Math.random()-.5)*40,P.z+(Math.random()-.5)*40]];else{const i=Math.floor(Math.random()*6);G.path=route(G,{x:i<3?4:20,z:zc(i)})}}}
+if(safe&&d<9){G.path=[[G.x-dx,G.z-dz]];sp=2}
+const t=G.path[0];if(t){const tx=t[0]-G.x,tz=t[1]-G.z,td=Math.hypot(tx,tz);if(td<.3)G.path.shift();else{G.x+=tx/td*sp*dt;G.z+=tz/td*sp*dt;G.m.rotation.y=Math.atan2(tx,tz)}}
+G.m.position.set(G.x,0,G.z);
+if(G.mode==='chase'&&d<.9&&!S.hid&&!safe)caught();
+S.beat-=dt;if(d<14&&S.beat<=0){S.beat=.35+d*.05;tone(55,.18,.7);setTimeout(()=>tone(48,.18,.5),170)}
+}
+function caught(){S.caught++;scare();G.mode='patrol';G.path=[];S.hid=false;if(S.ph==='forest'&&S.caught>=3)return ending('bad');P.set(CP.x,0,CP.z);if(S.esc){G.x=P.x-12;G.z=8}else{G.x=4;G.z=13.5}toast('Gefangen! Ihr erwacht am letzten Checkpoint.'+(S.ph==='forest'?' ('+S.caught+'/3)':''))}
+// Wald
+const LM=[[0,0],[-40,10],[35,-30],[-35,-40],[45,30],[0,-60],[-50,-10],[30,50]],fires=[[0,0],[35,-22]];
+function startForest(){S.ph='forest';S.esc=false;world.visible=false;forest.visible=true;hall.visible=false;C.length=0;T.length=0;G.on=false;G.m.visible=false;G.mode='patrol';CP={x:2,z:2};P.set(0,0,4);yaw=0;
+sc.fog.density=.05;
+trees(forest,320,0,0,5,95,(x,z)=>LM.some(l=>Math.hypot(x-l[0],z-l[1])<9)||Math.abs(x)<6&&Math.abs(z)<6);
+for(const[x,z]of fires){const l=new THREE.PointLight(0xff8833,1.4,16);l.position.set(x,1.2,z);forest.add(l);const m=new THREE.Mesh(new THREE.ConeGeometry(.35,.9,6),mat(0xff7722,0xff5511));m.position.set(x,.45,z);forest.add(m)}
+box(-42,7,-38,13,1.5,0x4a4a55,.4,forest,false);
+box(33,-33,38,-27,3,0x3a3a40,0,forest,false);box(32.5,-33.5,38.5,-26.5,.6,0x222,3,forest,false);
+box(-52,-12,-48,-8,.3,0x5a3a20,.1,forest,false);
+const lake=new THREE.Mesh(new THREE.CircleGeometry(9,24),new THREE.MeshStandardMaterial({color:0x0a1a2a,roughness:.05,metalness:.6}));lake.rotation.x=-Math.PI/2;lake.position.set(30,.05,50);forest.add(lake);
+for(let i=0;i<8;i++){const a=i*.785;box(Math.cos(a)*5-.4,-60+Math.sin(a)*5-.4,Math.cos(a)*5+.4,-60+Math.sin(a)*5+.4,2.6,0x55555a,0,forest,false)}
+for(let i=0;i<9;i++)box(-36+i*1.2,-42+(i%3),-35.4+i*1.2,-41.4+(i%3),.9,0x44444a,0,forest,false);
+const tl=[['Talisman der Kapelle',35,-24],['Talisman des Friedhofs',-33,-38],['Talisman der Hütte',45,27]];
+for(const[n,x,z]of tl)item(IF,forest,x,z,n,0x66ddff,()=>{S.tal++;toast(n+' gefunden ('+S.tal+'/3).');return true});
+const dd=[['Tagebuch I',-20,-20,'„Mond, Baum, Rabe – so liegen die Gräber, so ruht der Fluch.“'],['Tagebuch II',20,-8,'„Das Haus wurde über der Gruft gebaut. Wir haben den Wächter geweckt.“'],['Tagebuch III',10,40,'„Er ist kein Monster. Er ist der letzte Hüter der Familie.“'],['Tagebuch IV',-45,35,'„Nur wer alles weiß, kann ihn erlösen.“']];
+for(const[n,x,z,t]of dd)item(IF,forest,x,z,n,0xe8e0c8,()=>{note(t);if(!n.seen){n.seen=1;S.dia++}});
+item(IF,forest,-37,-44,'Grabstein-Symbole',0x9999aa,()=>{if(S.opt)return toast('Gelöst.');ask('Symbole der Reihe nach (z. B. Sonne, Fisch, Hund):',v=>{if(/mond.*baum.*rabe/i.test(v)){S.opt=1;toast('Die Gräber öffnen sich. Ein Geheimnis ruht darin.')}else toast('Nichts geschieht.')})});
+for(const[x,z]of[[12,-14],[-18,22],[40,-5],[-30,-10],[8,-45],[26,38]])item(IF,forest,x,z,'Batterie',0xffdd55,()=>{S.bat=Math.min(100,S.bat+45);toast('Batterie eingelegt.');return true},.5);
+item(IF,forest,-40,10,'Altes Auto (kaputt)',0x777788,()=>toast('Der Wagen springt nicht an. Der Weg zurück ist verschwunden.'),1);
+item(IF,forest,0,-60,'Ritual am Baumkreis',0xaa44ff,()=>{if(S.tal<3)return toast('Es fehlen Talismane ('+S.tal+'/3).');ending(S.dia>=4&&S.opt?'secret':'good')},1);
+}
+const daylight=()=>.5+.5*Math.sin(S.time*6.283-1.2);
+// Enden
+function ending(k){S.ph='end';document.exitPointerLock();$('hud').style.display='none';$('end').style.display='flex';const E={good:['Der Fluch ist gebrochen','Der Baumkreis leuchtet auf. Der Nebel weicht, und der Weg zurück zum Auto liegt wieder offen. Ihr verlasst den Wald – lebendig.'],bad:['Gefangen im Wald','Der Wächter hat euch. Die Bäume schließen sich, und das Haus im Schwarzwald hat neue Bewohner.'],secret:['Die Erlösung','Alle Tagebücher, alle Gräber, alle Wahrheiten. Der Wächter kniet nieder und zerfällt zu Staub. Der Morgen bricht an – und das Haus ist nur noch Ruine.']}[k];$('et').textContent=E[0];$('ex').textContent=E[1]}
+// UI
+let tt=0;function toast(m){$('ms').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('ms').textContent='',4500);return}
+function note(t){document.exitPointerLock();$('nt').innerHTML=t.replace(/\n/g,'<br>')+'<br><br><button onclick="this.parentNode.style.display=\'none\'">Schließen</button>';$('nt').style.display='block'}
+let acb;function ask(q,cb){document.exitPointerLock();acb=cb;$('aq').textContent=q;$('ai').value='';$('ask').style.display='block';$('ai').focus()}
+$('ao').onclick=()=>{$('ask').style.display='none';acb&&acb($('ai').value.trim());acb=null};$('ai').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('ao').click()};
+function hide(x,z){if(S.hid){S.hid=false;toast('Ihr kriecht hervor.')}else{S.hid=true;hs={x,z};P.set(x<12?x+.2:x-.2,0,z);toast('Versteckt. Bleibt still...')}return}let hs;
+function flick(){let n=0;const i=setInterval(()=>{hall.intensity=n%2?.1:.9;if(++n>8){clearInterval(i);hall.intensity=.7}},80)}
+function rumble(){tone(60,1,.5,'sine',1);shake()}
+function shake(){const e=R.domElement;e.animate([{transform:'translate(0,0)'},{transform:'translate(8px,-6px)'},{transform:'translate(-8px,6px)'},{transform:'translate(0,0)'}],{duration:400})}
+function scare(){tone(900,.6,.9,'sawtooth');tone(300,.8,.9,'sine',1);if(!S.jump){flick();return}$('js').style.display='block';setTimeout(()=>$('js').style.display='none',650);shake()}
+// Audio
+let AC,mg,NB;function audio(){AC=new(window.AudioContext||window.webkitAudioContext)();mg=AC.createGain();mg.gain.value=S.vol;mg.connect(AC.destination);const l=AC.sampleRate*2,b=AC.createBuffer(1,l,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<l;i++)d[i]=Math.random()*2-1;NB=b;const s=AC.createBufferSource();s.buffer=b;s.loop=true;const f=AC.createBiquadFilter();f.frequency.value=1500;const g=AC.createGain();g.gain.value=.14;s.connect(f);f.connect(g);g.connect(mg);s.start();const o=AC.createOscillator(),og=AC.createGain(),o2=AC.createOscillator();o.frequency.value=46;o2.frequency.value=47.3;og.gain.value=.1;o.connect(og);o2.connect(og);og.connect(mg);o.start();o2.start()}
+function tone(f,d,v,ty='sine',n){if(!AC)return;const t=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);g.connect(mg);let s;if(n){s=AC.createBufferSource();s.buffer=NB;const q=AC.createBiquadFilter();q.frequency.value=f;s.connect(q);q.connect(g)}else{s=AC.createOscillator();s.type=ty;s.frequency.value=f;s.connect(g)}s.start(t);s.stop(t+d)}
+const snd=tone;
+// Multiplayer-Demo (BroadcastChannel, gleicher Browser)
+const myId=Math.random().toString(36).slice(2,6),peers={};let ch,code='';
+function avatar(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,1.3,8),mat(0x3366aa,0x112244));b.position.y=.8;const h=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),mat(0xccaa99));h.position.y=1.7;g.add(b,h);return g}
+function room(c){code=c;location.hash=c;$('rc').textContent=c;$('rl').textContent=location.href;$('room').style.display='block';if(ch)ch.close();ch=new BroadcastChannel('hsw'+c);ch.onmessage=e=>{const m=e.data;if(m.id===myId)return;if(m.t==='p'){let p=peers[m.id];if(!p){p=peers[m.id]={m:avatar()};sc.add(p.m);$('pc').textContent=Object.keys(peers).length+1}p.m.position.set(m.x,0,m.z);p.m.rotation.y=m.y;p.s=performance.now()}else if(m.t==='c')chat(m.n+': '+m.s)};ch.postMessage({t:'p',id:myId,x:P.x,z:P.z,y:yaw})}
+const rc=()=>Math.random().toString(36).slice(2,7).toUpperCase();
+$('host').onclick=()=>room(rc());$('join').onclick=()=>{const v=$('jc').value.trim().toUpperCase();if(v)room(v)};if(location.hash.length>2)room(location.hash.slice(1));
+function chat(s){const l=$('lg');l.innerHTML+='<div>'+s.replace(/</g,'&lt;')+'</div>';while(l.children.length>5)l.firstChild.remove()}
+$('ci').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){const s=$('ci').value.trim();if(s){chat('Ich: '+s);ch&&ch.postMessage({t:'c',n:'Spieler '+myId,s})}$('ci').value='';$('ci').blur();$('ch').style.display='none';R.domElement.requestPointerLock&&R.domElement.requestPointerLock()}};
+// Eingabe
+addEventListener('keydown',e=>{K[e.code]=1;if(S.ph==='lobby'||S.ph==='end')return;if(e.code==='Tab'){e.preventDefault();const i=$('inv');i.innerHTML='<b>Inventar</b><br>'+([...S.inv].join('<br>')||'leer')+(S.ph==='forest'?'<br><br>Talismane '+S.tal+'/3 · Tagebücher '+S.dia+'/4':'');i.style.display=i.style.display==='block'?'none':'block'}if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Enter'){document.exitPointerLock();$('ch').style.display='block';$('ci').focus()}});
+addEventListener('keyup',e=>K[e.code]=0);
+function flash(){if(!S.hasF)return;S.flash=!S.flash;tone(1200,.04,.2)}
+function interact(){if($('nt').style.display==='block'){$('nt').style.display='none';return}if(S.hid){hide();return}if(nearest){const r=nearest.fn();if(r===true)rm(nearest)}}
+R.domElement.addEventListener('click',()=>{if(S.ph!=='lobby'&&S.ph!=='end'&&!('ontouchstart'in window))R.domElement.requestPointerLock()});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===R.domElement);
+addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022*S.sens;pitch=Math.max(-1.4,Math.min(1.4,pitch-e.movementY*.0022*S.sens))});
+if('ontouchstart'in window){$('touch').style.display='block';let L,Rt;addEventListener('touchstart',e=>{if(e.target.tagName==='BUTTON')return;for(const t of e.changedTouches){const o={id:t.identifier,x:t.clientX,y:t.clientY};t.clientX<innerWidth/2?L=o:Rt=o}},{passive:true});addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(L&&t.identifier===L.id){TV.x=Math.max(-1,Math.min(1,(t.clientX-L.x)/50));TV.y=Math.max(-1,Math.min(1,(t.clientY-L.y)/50))}else if(Rt&&t.identifier===Rt.id){yaw-=(t.clientX-Rt.x)*.005*S.sens;pitch=Math.max(-1.4,Math.min(1.4,pitch-(t.clientY-Rt.y)*.005*S.sens));Rt.x=t.clientX;Rt.y=t.clientY}}},{passive:true});addEventListener('touchend',e=>{for(const t of e.changedTouches){if(L&&t.identifier===L.id){L=null;TV.x=TV.y=0}if(Rt&&t.identifier===Rt.id)Rt=null}});$('bE').ontouchstart=e=>{e.stopPropagation();interact()};$('bF').ontouchstart=e=>{e.stopPropagation();flash()}}
+$('sv').oninput=e=>{S.vol=+e.target.value;mg&&(mg.gain.value=S.vol)};$('ss').oninput=e=>S.sens=+e.target.value;$('sj').onchange=e=>S.jump=e.target.checked;$('sc').onchange=e=>document.body.style.filter=e.target.checked?'contrast(1.35) brightness(1.15)':'';$('sq').onchange=e=>{R.setPixelRatio(Math.min(devicePixelRatio,+e.target.value));R.setSize(innerWidth,innerHeight)};
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+// Start
+house();trees(world,110,12,8,22,60,(x,z)=>Math.abs(x-12)<5&&z>16);
+$('start').onclick=()=>{audio();$('lobby').style.display='none';$('hud').style.display='block';S.ph='out';yaw=0;toast('Regen. Ein altes Haus im Wald. Sucht die Taschenlampe.');if(!room.c){}R.domElement.requestPointerLock&&!('ontouchstart'in window)&&R.domElement.requestPointerLock();setInterval(()=>{if(ch&&S.ph!=='lobby')ch.postMessage({t:'p',id:myId,x:P.x,z:P.z,y:yaw});for(const k in peers)if(performance.now()-peers[k].s>3000){sc.remove(peers[k].m);delete peers[k];$('pc').textContent=Object.keys(peers).length+1}},120);
+setTimeout(function jl(){if(S.ph==='house'||(S.ph==='forest'&&daylight()<.4))scare();setTimeout(jl,35000+Math.random()*35000)},40000);
+setInterval(()=>{if(Math.random()<.3&&S.ph!=='lobby'){tone(70,1.2,.6,'sine',1);amb.intensity=2;setTimeout(()=>amb.intensity=.4,120);setTimeout(()=>amb.intensity=1.2,260);setTimeout(()=>amb.intensity=S.ph==='forest'?.2+daylight()*.6:.4,380)}},9000);loop()};
+// Loop
+let last=performance.now(),fs=0;
+function loop(){requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;if(S.ph==='lobby'||S.ph==='end')return;
+if(!S.hid&&!$('nt').style.display.includes('block')&&!acb&&document.activeElement.id!=='ci'){const ix=(K.KeyD|0)-(K.KeyA|0)+TV.x,iy=(K.KeyW|0)-(K.KeyS|0)-TV.y,l=Math.hypot(ix,iy);if(l>.05){const sp=(K.ShiftLeft?5.3:3.1)*dt/Math.max(1,l),mx=Math.cos(yaw)*ix-Math.sin(yaw)*iy,mz=-Math.sin(yaw)*ix-Math.cos(yaw)*iy;P.x+=mx*sp;P.z+=mz*sp;fs-=dt;if(fs<=0){fs=K.ShiftLeft?.28:.5;tone(160,.07,.12,'sine',1)}}}
+for(const c of C){const x=Math.max(c.x1,Math.min(P.x,c.x2)),z=Math.max(c.z1,Math.min(P.z,c.z2)),dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz);if(d<.4){if(d>1e-4){P.x+=dx/d*(.4-d);P.z+=dz/d*(.4-d)}else P.x+=.4}}
+for(const t of T){const dx=P.x-t.x,dz=P.z-t.z,d=Math.hypot(dx,dz),r=t.r+.35;if(d<r&&d>1e-4){P.x=t.x+dx/d*r;P.z=t.z+dz/d*r}}
+if(S.ph==='out'&&P.x>1&&P.x<23&&P.z<15&&P.z>.5){S.ph='house';S.in=true;box(10,15.85,14,16.15,3,0x2a1a10);tone(80,.6,1,'square');shake();G.on=true;G.m.visible=true;toast('Die Tür schlägt zu und verriegelt sich. Etwas wohnt in diesem Haus.')}
+if(S.esc&&P.x>72)startForest();
+cam.position.set(P.x,S.hid?1.1:1.6,P.z);cam.rotation.set(pitch,yaw,0,'YXZ');
+fl.visible=S.flash&&S.bat>0&&S.hasF;if(fl.visible)S.bat=Math.max(0,S.bat-dt*(S.ph==='forest'?.35:.4));
+if(S.ph==='forest'){S.time=(S.time+dt/240)%1;const d=daylight();FOG.setHSL(.58,.35,.03+d*.2);sc.fog.color.copy(FOG);sc.background.copy(FOG);amb.intensity=.2+d*.8;sc.fog.density=.07-d*.035}
+hall.intensity=S.ph==='house'?(Math.random()<.02?.15:.7):hall.intensity;
+const it=S.ph==='forest'?IF:IH;nearest=null;let bd=2.3;if(!S.hid)for(const i of it){const d=Math.hypot(i.p.x-P.x,i.p.z-P.z);i.m.rotation.y+=dt;if(d<bd){bd=d;nearest=i}}
+$('pr').style.display=nearest||S.hid?'block':'none';$('pr').textContent=S.hid?'[E] Hervorkommen':nearest?'[E] '+nearest.label:'';
+gUpdate(dt);
+for(let i=0;i<900;i+=3){rp[i+1]-=22*dt;if(rp[i+1]<0)rp[i+1]=14}rg.attributes.position.needsUpdate=true;rain.position.set(P.x,0,P.z);
+const dirs=['N','NO','O','SO','S','SW','W','NW'];$('cp').textContent=dirs[(Math.round((-yaw/Math.PI*4)%8)+8)%8];
+let tk;if(S.ph==='out')tk='Betretet das Haus.';else if(S.ph==='forest')tk='Wald: Talismane '+S.tal+'/3 (Kapelle NO, Friedhof NW, Hütte SO) → Ritual am Baumkreis (N). Tagebücher '+S.dia+'/4. Lagerfeuer = sicher.';else if(S.esc)tk='FLIEHT durch den Tunnel nach Osten!';else tk='Rätsel '+solved()+'/5: '+[['Abstellkammer öffnen',F.door],['Safe-Code (Notizen)',F.safe],['Flammen-Altar',F.altar],['Kellertür',F.cell],['Schalttafel',F.power]].map(a=>(a[1]?'✓ ':'• ')+a[0]).join(' · ');
+$('tk').textContent=tk;$('st').innerHTML='Batterie <span id="bar"><i style="width:'+S.bat+'%"></i></span><br>'+(S.ph==='forest'?'Gefangen '+S.caught+'/3 · '+(daylight()>.45?'Tag':'Nacht'):'Gefangen '+S.caught);
+R.render(sc,cam)}
+</script></body></html>
